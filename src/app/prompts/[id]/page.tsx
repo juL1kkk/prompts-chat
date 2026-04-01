@@ -34,6 +34,7 @@ import { getConfig } from "@/lib/config";
 import { StructuredData } from "@/components/seo/structured-data";
 import { AI_MODELS } from "@/lib/works-best-with";
 import { EzoicAd } from "@/components/ads/ezoic-ad";
+import { getLocalizedPromptContent, getLocalizedPromptTitle } from "@/lib/prompt-localization";
 
 interface PromptPageProps {
   params: Promise<{ id: string }>;
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: PromptPageProps): Promise<Met
   const id = extractPromptId(idParam);
   const prompt = await db.prompt.findUnique({
     where: { id },
-    select: { title: true, description: true, isPrivate: true, authorId: true },
+    select: { title: true, titleRu: true, description: true, isPrivate: true, authorId: true },
   });
 
   if (!prompt) {
@@ -77,9 +78,11 @@ export async function generateMetadata({ params }: PromptPageProps): Promise<Met
     }
   }
 
+  const localizedTitle = getLocalizedPromptTitle(prompt);
+
   return {
-    title: prompt.title,
-    description: prompt.description || `View the prompt: ${prompt.title}`,
+    title: localizedTitle,
+    description: prompt.description || `View the prompt: ${localizedTitle}`,
   };
 }
 
@@ -182,6 +185,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
         select: {
           id: true,
           title: true,
+          titleRu: true,
           slug: true,
           description: true,
           type: true,
@@ -244,6 +248,8 @@ export default async function PromptPage({ params }: PromptPageProps) {
   const voteCount = prompt._count?.votes ?? 0;
   const hasVoted = !!userVote;
   const inCollection = !!userCollection;
+  const localizedTitle = getLocalizedPromptTitle(prompt);
+  const localizedContent = getLocalizedPromptContent(prompt);
 
   // Fetch change requests for this prompt
   const changeRequests = await db.changeRequest.findMany({
@@ -292,9 +298,9 @@ export default async function PromptPage({ params }: PromptPageProps) {
         data={{
           prompt: {
             id: prompt.id,
-            name: prompt.title,
-            description: prompt.description || `AI prompt: ${prompt.title}`,
-            content: prompt.content,
+            name: localizedTitle,
+            description: prompt.description || `AI prompt: ${localizedTitle}`,
+            content: localizedContent,
             author: prompt.author.name || prompt.author.username,
             authorUrl: `${process.env.NEXTAUTH_URL || "https://prompts.chat"}/@${prompt.author.username}`,
             datePublished: prompt.createdAt.toISOString(),
@@ -312,7 +318,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
             { name: "Home", url: "/" },
             { name: "Prompts", url: "/prompts" },
             ...(prompt.category ? [{ name: prompt.category.name, url: `/categories/${prompt.category.slug}` }] : []),
-            { name: prompt.title, url: `/prompts/${prompt.id}` },
+            { name: localizedTitle, url: `/prompts/${prompt.id}` },
           ],
         }}
       />
@@ -362,7 +368,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
           </div>
           <div className="flex-1 flex items-center justify-between gap-4 min-w-0">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <h1 className="text-3xl font-bold">{prompt.title}</h1>
+              <h1 className="text-3xl font-bold">{localizedTitle}</h1>
               {prompt.isPrivate && (
                 <Badge variant="secondary">{t("promptPrivate")}</Badge>
               )}
@@ -548,7 +554,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
           {prompt.mediaUrl && (
             <UserExamplesSection 
               mediaUrl={prompt.mediaUrl} 
-              title={prompt.title} 
+              title={localizedTitle} 
               type={prompt.type}
               promptId={prompt.id}
               isLoggedIn={!!session?.user}
@@ -575,25 +581,25 @@ export default async function PromptPage({ params }: PromptPageProps) {
             )}
             {prompt.type === "SKILL" ? (
               <SkillViewer 
-                content={prompt.content} 
+                content={localizedContent} 
                 promptId={prompt.id}
                 promptSlug={prompt.slug ?? undefined}
               />
             ) : prompt.type === "TASTE" ? (
               <InteractivePromptContent 
-                content={prompt.content} 
+                content={localizedContent} 
                 title="taste.md"
                 isLoggedIn={!!session?.user}
                 promptId={prompt.id}
                 promptSlug={prompt.slug ?? undefined}
                 promptType={prompt.type}
-                shareTitle={prompt.title}
-                promptTitle={prompt.title}
+                shareTitle={localizedTitle}
+                promptTitle={localizedTitle}
                 promptDescription={prompt.description ?? undefined}
               />
             ) : prompt.structuredFormat ? (
               <InteractivePromptContent 
-                content={prompt.content} 
+                content={localizedContent} 
                 isStructured={true}
                 structuredFormat={(prompt.structuredFormat?.toLowerCase() as "json" | "yaml") || "json"}
                 title={t("promptContent")}
@@ -603,22 +609,22 @@ export default async function PromptPage({ params }: PromptPageProps) {
                 promptId={prompt.id}
                 promptSlug={prompt.slug ?? undefined}
                 promptType={prompt.type}
-                shareTitle={prompt.title}
-                promptTitle={prompt.title}
+                shareTitle={localizedTitle}
+                promptTitle={localizedTitle}
                 promptDescription={prompt.description ?? undefined}
               />
             ) : (
               <InteractivePromptContent 
-                content={prompt.content} 
+                content={localizedContent} 
                 title={t("promptContent")} 
                 isLoggedIn={!!session?.user}
                 categoryName={prompt.category?.name}
                 parentCategoryName={prompt.category?.parent?.name}
                 promptId={prompt.id}
-                promptSlug={prompt.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}
+                promptSlug={localizedTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}
                 promptType={prompt.type}
-                shareTitle={prompt.title}
-                promptTitle={prompt.title}
+                shareTitle={localizedTitle}
+                promptTitle={localizedTitle}
                 promptDescription={prompt.description ?? undefined}
               />
             )}
@@ -684,7 +690,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
           {prompt.type !== "SKILL" && prompt.type !== "TASTE" && (
             <PromptFlowSection
               promptId={prompt.id}
-              promptTitle={prompt.title}
+              promptTitle={localizedTitle}
               canEdit={canEdit}
               isOwner={isOwner}
               isLoggedIn={!!session?.user}
@@ -722,12 +728,12 @@ export default async function PromptPage({ params }: PromptPageProps) {
               <div className="flex items-center gap-2">
                 <VersionCompareModal 
                   versions={prompt.versions} 
-                  currentContent={prompt.content}
+                  currentContent={localizedContent}
                   promptType={prompt.type}
                   structuredFormat={prompt.structuredFormat}
                 />
                 {canEdit && (
-                  <AddVersionForm promptId={prompt.id} currentContent={prompt.content} />
+                  <AddVersionForm promptId={prompt.id} currentContent={localizedContent} />
                 )}
               </div>
             </div>
@@ -768,7 +774,7 @@ export default async function PromptPage({ params }: PromptPageProps) {
                           <VersionCompareButton
                             versionContent={version.content}
                             versionNumber={version.version}
-                            currentContent={prompt.content}
+                            currentContent={localizedContent}
                             promptType={prompt.type}
                             structuredFormat={prompt.structuredFormat}
                           />

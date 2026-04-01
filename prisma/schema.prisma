@@ -93,9 +93,11 @@ model VerificationToken {
 model Prompt {
   id                  String             @id @default(cuid())
   title               String
+  titleRu             String?
   slug                String?
   description         String?
   content             String
+  contentRu           String?
   type                PromptType         @default(TEXT)
   isPrivate           Boolean            @default(false)
   mediaUrl            String?

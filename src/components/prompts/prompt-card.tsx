@@ -15,6 +15,7 @@ import { VariableFillModal, hasVariables, renderContentWithVariables } from "@/c
 import { ExamplesSlider } from "@/components/prompts/examples-slider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AudioPlayer } from "@/components/prompts/audio-player";
+import { getLocalizedPromptContent, getLocalizedPromptTitle } from "@/lib/prompt-localization";
 import {
   Tooltip,
   TooltipContent,
@@ -26,8 +27,10 @@ export interface PromptCardProps {
     id: string;
     slug?: string | null;
     title: string;
+    titleRu?: string | null;
     description: string | null;
     content: string;
+    contentRu?: string | null;
     type: string;
     structuredFormat?: string | null;
     mediaUrl: string | null;
@@ -131,7 +134,9 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
   const handleMouseLeave = () => {
     // Video pause is now handled by IntersectionObserver
   };
-  const contentHasVariables = hasVariables(prompt.content);
+  const localizedTitle = getLocalizedPromptTitle(prompt);
+  const localizedContent = getLocalizedPromptContent(prompt);
+  const contentHasVariables = hasVariables(localizedContent);
 
   const copyToClipboard = async (content: string) => {
     await navigator.clipboard.writeText(content);
@@ -143,7 +148,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
       setModalMode("copy");
       setModalOpen(true);
     } else {
-      copyToClipboard(prompt.content);
+      copyToClipboard(localizedContent);
     }
   };
 
@@ -164,7 +169,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
       const a = document.createElement("a");
       a.href = downloadUrl;
       // Use slug for filename
-      const slug = prompt.slug || prompt.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const slug = prompt.slug || localizedTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       a.download = `${slug}.skill`;
       document.body.appendChild(a);
       a.click();
@@ -190,7 +195,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
               <ExamplesSlider
                 examples={prompt.userExamples}
                 mainMediaUrl={prompt.mediaUrl}
-                title={prompt.title}
+                title={localizedTitle}
                 isVideo={isVideo}
               />
             ) : isVideo ? (
@@ -207,7 +212,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
             ) : (
               <img
                 src={prompt.mediaUrl}
-                alt={prompt.title}
+                alt={localizedTitle}
                 className="w-full object-cover object-top"
                 style={{ maxHeight: "400px" }}
                 onError={() => setImageError(true)}
@@ -255,7 +260,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
           <div className="flex items-center gap-1 flex-1 min-w-0">
             {prompt.isPrivate && <Lock className="h-3 w-3 text-muted-foreground shrink-0" />}
             <Link href={getPromptUrl(prompt.id, prompt.slug)} prefetch={false} className="font-medium text-sm hover:underline line-clamp-1">
-              {prompt.title}
+              {localizedTitle}
             </Link>
           </div>
           {(!hasMediaBackground || isAudio) && (
@@ -284,7 +289,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
         <div className="relative flex-1 mb-3 min-h-0">
           {isStructuredInput ? (
             <CodeView 
-              content={prompt.structuredFormat?.toLowerCase() === "json" ? prettifyJson(prompt.content) : prompt.content} 
+              content={prompt.structuredFormat?.toLowerCase() === "json" ? prettifyJson(localizedContent) : localizedContent} 
               language={(prompt.structuredFormat?.toLowerCase() as "json" | "yaml") || "json"}
               maxLines={hasMediaBackground ? 3 : 10}
               fontSize="xs"
@@ -292,7 +297,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
             />
           ) : (
             <pre className={`text-xs text-muted-foreground bg-muted p-2 rounded overflow-hidden font-mono h-full whitespace-pre-wrap break-words ${hasMediaBackground ? "line-clamp-2" : "line-clamp-4"}`}>
-              {contentHasVariables ? renderContentWithVariables(prompt.content) : prompt.content}
+              {contentHasVariables ? renderContentWithVariables(localizedContent) : localizedContent}
             </pre>
           )}
           {showPinButton && (
@@ -305,7 +310,7 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
         {/* Variable fill modal */}
         {contentHasVariables && (
           <VariableFillModal
-            content={prompt.content}
+            content={localizedContent}
             open={modalOpen}
             onOpenChange={setModalOpen}
             mode={modalMode}
@@ -402,8 +407,8 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
               </button>
             ) : (
               <RunPromptButton 
-                content={prompt.content}
-                title={prompt.title}
+                content={localizedContent}
+                title={localizedTitle}
                 description={prompt.description || undefined}
                 size="icon" 
                 variant="ghost" 

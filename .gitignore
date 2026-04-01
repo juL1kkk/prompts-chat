@@ -51,3 +51,4 @@ next-env.d.ts
 compose.yml.bak
 prompts.csv
 PROMPTS.md
+local_prompts_dump.sql
