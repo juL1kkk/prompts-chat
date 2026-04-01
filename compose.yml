@@ -7,6 +7,8 @@ services:
       # Change this for production — see Security Considerations in DOCKER.md
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-prompts}"
       POSTGRES_DB: prompts
+    ports:
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
